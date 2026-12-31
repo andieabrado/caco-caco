@@ -1,0 +1,6 @@
+/* Modo consulta: esconde o que grava, deixa o que mostra */
+#view .cq{display:grid;gap:10px}#view .cq .row{justify-content:space-between}
+.cq a.btn{text-align:center}
+body.sem-rede .rede{opacity:.45;pointer-events:none}
+#view label.pick,#view .fala,#view label:has([data-time]),#view label:has([data-day]),#sheet label.pick{display:none!important}
+.cq a.btn.p{background:var(--o);color:#0c0a09}#view details[hidden]{display:none}
