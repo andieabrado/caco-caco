@@ -180,3 +180,5 @@ html,body{height:auto}body{min-height:100vh;min-height:100dvh;padding-bottom:cal
 @media(prefers-reduced-motion:no-preference){#vbt.on{animation:ouve 1.4s ease-in-out infinite}@keyframes ouve{50%{box-shadow:0 0 0 8px rgba(233,138,80,.22)}}}
 .fbc .g2 button{padding-inline:6px;white-space:nowrap}.fbc>.fbr:first-child{border-top:0;padding-top:0}
 .icf{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}.icf img{width:120px;height:120px;border-radius:27px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.mcr{border-top:1px solid rgba(255,238,224,.12);padding-top:10px}.mcr>summary{display:grid;gap:6px;min-height:44px;cursor:pointer;list-style:none}.mcr>summary::-webkit-details-marker{display:none}.mcr .bar{display:block}.bar i.m1{background:#ffd3ab}.bar i.m2{background:#b98a68}.mcr .de{color:var(--hot)}.mcr[open] .de{opacity:.6}.mcr .list{padding-top:6px}.mcr .qt{flex:none;text-align:right;white-space:nowrap}
+.hero .mc3>div{padding:8px}.mc3 .num small{font-size:13px}.mc3>div>small{font-size:13px}

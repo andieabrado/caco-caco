@@ -4,7 +4,7 @@
   const CHAVE = 'caco-consulta', LISTAS = ['main', 'meals', 'days', 'workouts', 'checkins', 'photos', 'shape', 'tests'];
   const APP = 'https://claude.ai/artifact/FgBTGeAue5jPgyrm4emipf';
   // Ações que só mostram coisas na tela
-  const pode = ['close', 'go', 'settings', 'day', 'pickday', 'seework', 'muscle', 'flip', 'quad', 'cal', 'dayinfo', 'jump', 'ev', 'per', 'jplay', 'dim', 'fbdia', 'macros', 'science', 'shop', 'help', 'lesson', 'lstep'];
+  const pode = ['close', 'go', 'settings', 'day', 'pickday', 'seework', 'muscle', 'flip', 'quad', 'cal', 'dayinfo', 'jump', 'ev', 'per', 'jplay', 'dim', 'fbdia', 'macros', 'vermacros', 'science', 'shop', 'help', 'lesson', 'lstep'];
   const obj = x => x && typeof x === 'object' && !Array.isArray(x);
   let guardado = null; try { guardado = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
   const dados = guardado?.s || {}, quando = () => new Date(guardado.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -48,28 +48,28 @@
   const view = document.getElementById('view'); new MutationObserver(() => view.querySelectorAll('details').forEach(x => { if (vazia(x)) x.hidden = true; })).observe(view, { childList: true });
   const rede = () => document.body.classList.toggle('sem-rede', !navigator.onLine); rede(); addEventListener('online', rede); addEventListener('offline', rede);
 
-  // Com internet, abre direto o app completo. Só ao abrir o ícone ou depois de meia hora fora:
+  // Com internet, abre direto o app completo. Só ao abrir o ícone ou depois de um minuto fora:
   // quem volta do app completo para atualizar os dados fica na consulta.
-  const PAUSA = 30 * 6e4; let indo = 0, saiu = 0;
+  const PAUSA = 6e4; let indo = 0, saiu = 0;
   // Recarregar (depois de colar) ou voltar não conta como abrir; recarregar por versão nova conta
   const abriu = () => { let v = ''; try { v = sessionStorage.getItem('caco-nova'); sessionStorage.removeItem('caco-nova'); } catch {} return v || !['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type); };
   async function temRede() {
     if (!navigator.onLine) return false; const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
     try { return (await fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: c.signal })).ok; } catch { return false; } finally { clearTimeout(t); }
   }
-  async function direto() {
-    if (!guardado || indo) return; indo = 1;
+  async function direto(espera = 0) {
+    if (indo) return; indo = 1;
     if (!await temRede() || document.hidden) { indo = 0; return; }
     const o = document.createElement('div'); o.id = 'indo'; o.setAttribute('role', 'status');
     o.innerHTML = '<svg viewBox="0 0 64 65" aria-hidden="true"><use href="#cara"/></svg><b>Abrindo o Caco Caco completo…</b><a class="btn p" target="_blank" rel="noopener" href="' + APP + '" hidden>Toque para abrir</a><button type="button">Ficar na consulta</button>';
     document.body.append(o);
     // Se o celular barrar a ida automática, sobra um botão que abre com um toque
-    const t = setTimeout(() => { location.href = APP; setTimeout(() => { o.querySelector('a').hidden = false; o.querySelector('b').textContent = 'Não abriu sozinho?'; }, 2500); }, 1500), fim = () => { clearTimeout(t); o.remove(); indo = 0; };
+    const t = setTimeout(() => { location.href = APP; setTimeout(() => { o.querySelector('a').hidden = false; o.querySelector('b').textContent = 'Não abriu sozinho?'; }, 1500); }, espera), fim = () => { clearTimeout(t); o.remove(); indo = 0; };
     o.querySelector('a').onclick = () => setTimeout(fim, 500); addEventListener('pageshow', x => x.persisted && fim(), { once: true });
     const volta = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', volta); fim(); } }; document.addEventListener('visibilitychange', volta);
     o.querySelector('button').onclick = fim;
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > PAUSA) direto(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > PAUSA) direto(1200); });
   if (abriu()) direto();
 
   // Guarda o app para abrir sem internet e troca pela versão nova ao reabrir

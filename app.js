@@ -1211,13 +1211,27 @@ const abertas = new Set();
 const fold = (id, t, h, sub = '', on = 0) => { const k = on && !abertas.has('-' + id) || abertas.has(id); return `<details class="fold" data-fold="${id}" ${k ? 'open' : ''}><summary><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</summary><div class="stack">${h}</div></details>`; };
 document.addEventListener('toggle', ev => { const k = ev.target.dataset?.fold; if (!k) return; if (ev.target.open) { abertas.add(k); abertas.delete('-' + k); charts(); } else { abertas.delete(k); abertas.add('-' + k); } }, true);
 const feitos = l => l.map(w => `<div class="row sp nw"><div><b>${e(w.title)}</b><br><small>${e(sumW(w)) || 'Registrado'}</small></div><button class="t" data-a="seework" data-id="${w.id}">Ver</button></div>`).join('');
+// Macros do dia: quanto entrou, de quais alimentos veio e quanto falta
+const MACS = [['p', 'Proteína'], ['c', 'Carboidrato'], ['g', 'Gordura']];
+const falta = (v, t) => { const x = t - Math.round(v); return x > 0 ? `faltam ${fmt(x)} g` : x < 0 ? `${fmt(-x)} g acima` : 'meta fechada'; };
+function fontes(d, k) {
+  const o = {};
+  for (const m of meals(d)) for (const i of m.items) { const v = +i[k] || 0; if (v <= 0) continue; const x = o[i.n] ||= { n: i.n, v: 0, h: [] }; x.v += v; if (m.time && !x.h.includes(m.time)) x.h.push(m.time); }
+  return Object.values(o).sort((a, b) => b.v - a.v);
+}
+function macBox(d) {
+  const q = eaten(d), t = target(d);
+  return `<div class="box" id="macros"><h2>Macros ${d === iso() ? 'de hoje' : 'do dia'}</h2>${MACS.map(([k, l], j) => { const f = fontes(d, k), id = 'mac-' + k;
+    return `<details class="mcr" data-fold="${id}" ${abertas.has(id) ? 'open' : ''}><summary><span class="row sp nw"><b>${l}</b><span class="num">${fmt(q[k])}<small> / ${fmt(t[k])} g</small></span></span><span class="bar"><i class="m${j}" style="width:${clamp(q[k] / t[k] * 100, 0, 100)}%"></i></span><span class="row sp nw"><small>${falta(q[k], t[k])}</small><small class="de">De onde veio</small></span></summary>
+      <div class="list">${f.map(x => `<div class="row sp nw"><div>${e(x.n)}<br><small>${e(x.h.join(', '))}</small></div><div class="qt"><b>${fmt(x.v, 1)} g</b><br><small>${Math.round(x.v / q[k] * 100)}%</small></div></div>`).join('') || '<p class="mut">Nada registrado ainda.</p>'}</div></details>`; }).join('')}</div>`;
+}
 const V = {
   hoje() {
     const t = iso(), q = eaten(t), g = target(t), left = g.k - q.k, ty = typeOf(t), done = works().filter(w => w.date === t), v = volume(t), D = S.days[t] || {};
     const miss = Object.keys(v).map(m => [m, goalSets(m) - v[m]]).filter(x => x[1] > 0).sort((a, b) => b[1] / goalSets(b[0]) - a[1] / goalSets(a[0]));
     const fl = clamp(q.k / g.k, 0, 1), ad = adapt(t);
     return scene() + offCard() + fbCard() + `<section class="saldo hero stack"><div class="row sp nw"><div class="g"><p>${left >= 0 ? 'Ainda cabem hoje' : 'Passou da meta em'}</p><div class="big">${fmt(Math.abs(left))}</div><p>kcal, de ${fmt(g.k)} <button class="t" data-a="macros">Por quê?</button></p></div><button class="vaso" data-a="go" data-v="comer" aria-label="${Math.round(q.k / g.k * 100)}% da meta de calorias"><svg viewBox="0 0 64 74"><defs><clipPath id="fc"><path d="${FP}"/></clipPath></defs><path d="M18 36C10 18 14 5 24 5H40C50 5 54 18 46 36" fill="none" stroke="#4a3a30" stroke-width="8"/><path d="${FP}" fill="#4a3a30"/><g clip-path="url(#fc)"><path class="liq" d="M-30 ${(68 - fl * 42).toFixed(1)}q12 -4 24 0t24 0t24 0t24 0t24 0V74H-30z" fill="#e98a50"/></g></svg><b>${Math.round(q.k / g.k * 100)}%</b></button></div>
-      ${mac('Proteína', q.p, g.p)}
+      <div class="g3 mc3">${MACS.map(([k, l]) => `<div>${mac(k === 'c' ? 'Carbo' : l, q[k], g[k])}<small>${falta(q[k], g[k])}</small></div>`).join('')}</div><button class="t" data-a="vermacros">De onde vieram</button>
       <div class="g2"><button class="p g" data-a="log">Registrar comida</button><button class="p g" data-a="fiz">Registrar treino</button></div>${OFF ? '' : '<button data-a="levar">Levar para o offline</button>'}</section>
       <section class="stack"><div class="box"><small>${done.length ? 'Treino de hoje, feito' : 'Sugestão de treino para hoje'}</small>${done.length ? feitos(done) : `<h2>${TYPES[ty]}</h2>${tuneHtml(ty)}<div class="row">${ty === 'off' ? '' : `<button data-a="${SESS[ty] ? 'start' : 'fiz'}" data-t="${ty}">${SESS[ty] ? 'Começar agora' : 'Já fiz'}</button>`}<button class="t" data-a="swapday" data-d="${t}">Mudar</button></div>`}</div>
         <div class="box"><div class="row sp nw"><div><b>${allWorks().some(w => w.type === 'mob' && w.date === t) ? 'Alongamento feito ✓' : 'Soltar o corpo'}</b><br><small>${mob7()} de 4 dias nesta semana</small></div><button data-a="mob">Alongar</button></div></div>
@@ -1240,7 +1254,8 @@ const V = {
     return `<section class="hero stack"><div class="row sp nw"><button class="k" data-a="day" data-v="-1" aria-label="Dia anterior">‹</button><h1>${day === iso() ? 'Hoje' : DOW[dt(day).getDay()] + ' ' + br(day)}</h1><button class="k" data-a="day" data-v="1" aria-label="Próximo dia">›</button></div>
       <p>${TYPES[typeOf(day)]}: <b>${fmt(q.k)}</b> de ${fmt(g.k)} kcal, <b>${fmt(q.p)}</b> de ${fmt(g.p)} g de proteína</p><div class="bar"><i style="width:${clamp(q.k / g.k * 100, 0, 100)}%"></i></div></section>
       <div class="two"><section class="stack"><button class="p" data-a="log">Registrar comida</button>
-        ${m.length ? `<div class="box"><h2>O que você comeu</h2><div class="list">${m.map(x => { const t = tot(x.items); return `<div class="row sp nw"><div><b>${e(x.time)}</b> ${e(x.items.map(i => i.n).join(', '))}<br><small>${fmt(t.k)} kcal, ${fmt(t.p)} g de proteína</small></div><button class="t" data-a="editmeal" data-id="${x.id}">Editar</button></div>`; }).join('')}</div></div>` : ''}</section>
+        ${macBox(day)}
+        ${m.length ? `<div class="box"><h2>O que você comeu</h2><div class="list">${m.map(x => { const t = tot(x.items); return `<div class="row sp nw"><div><b>${e(x.time)}</b> ${e(x.items.map(i => i.n).join(', '))}<br><small>${fmt(t.k)} kcal, P ${fmt(t.p)} g, C ${fmt(t.c)} g, G ${fmt(t.g)} g</small></div><button class="t" data-a="editmeal" data-id="${x.id}">Editar</button></div>`; }).join('')}</div></div>` : ''}</section>
       <section class="stack" id="menu"><h2>${q.k && day >= iso() ? 'O resto do seu dia' : 'Sugestão para o dia'}</h2>
         ${ad.notes.length ? `<p>${e(adaptText(day, ad))}</p>` : ''}
         ${ad.miss.map((s, i) => fold('m-' + s, SLOTS[s][0], `<div class="g2"><button data-a="ate" data-s="${s}">Comi o sugerido</button><button data-a="logslot" data-s="${s}">Comi outra coisa</button></div>${(S.days[day]?.skip || []).includes(s) ? '' : `<button class="t" data-a="skipslot" data-s="${s}">Pulei</button>`}`, (S.days[day]?.skip || []).includes(s) ? 'pulado' : 'falta registrar', i === ad.miss.length - 1 && day === iso() && !(S.days[day]?.skip || []).includes(s))).join('')}
@@ -1503,7 +1518,7 @@ const A = {
   fbgo: async () => { const cs = fbp.cs.filter((_, i) => $('#fc' + i).checked).map(x => x.c); if (!cs.length) return toast('Marque ao menos uma mudança.'); const t = await applyFb(cs, fbp.q); fbSheet(); toast(t.length + (t.length > 1 ? ' mudanças aplicadas.' : ' mudança aplicada.')); }, vote: d => vote(d.v),
   ajrm: async d => { const a = AJ(), k = d.k, v = d.v; if (['kcal', 'vol', 'min', 'streak'].includes(k)) a[k] = 0; else if (k === 'notes') a.notes = a.notes.filter((_, i) => i !== +v); else if (Array.isArray(a[k])) a[k] = a[k].filter(x => x !== v); else { a[k] = { ...a[k] }; delete a[k][v]; } await save('main', 'ajustes', a); fbSheet(); },
   hush: d => { quiet(d.k, +d.m); paint(true); }, qtime: d => { const x = { ...(S.days[iso()] || {}), [d.k]: d.v }, o = { [d.k]: d.v }; if (x.bed && x.wake) o.sleep = sleepOf(x.bed, x.wake); return patchDay(iso(), o); },
-  connect: conSheet, sync: d => sync(d.k), science: sciSheet, macros: macroSheet, research, vac: vacSheet, vacgo: vacGo,
+  connect: conSheet, sync: d => sync(d.k), science: sciSheet, macros: macroSheet, vermacros: () => { A.go({ v: 'comer' }); $('#macros')?.scrollIntoView({ block: 'center' }); }, research, vac: vacSheet, vacgo: vacGo,
   icone: icSheet, icbx: () => baixa.save({ filename: 'caco-caco-icone.png', data: Uint8Array.from(atob(icone(1024, 1).split(',')[1]), c => c.charCodeAt(0)) }).then(() => toast('Imagem salva.')).catch(x => x?.code !== 'declined' && toast('Não consegui salvar. Segure o dedo na imagem.')),
   iclink: async () => { try { await navigator.clipboard.writeText(LINK); toast('Link copiado.'); } catch { $('#iclk').select(); toast('Segure o link e toque em Copiar.'); } },
   offline: offSheet, offbx: offBx, offexp: offExp, instala: async () => { const x = await desk.install.request(); if (x === 'installed') { deskS = x; offSheet(); } else if (x !== 'cancelled') toast('Não consegui instalar agora.'); },
