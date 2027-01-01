@@ -6,7 +6,7 @@ Versão em tela cheia do Caco Caco para consultar treinos, refeições e evoluç
 
 - Só consulta. Registrar, conversar com o Caco Caco, fotos e conexões ficam no app completo, no Claude, com internet.
 - Os dados são uma cópia colada pela pessoa e ficam só no aparelho dela. Nada é enviado a servidores, e nada pessoal fica neste repositório.
-- Para atualizar: no app completo, Perfil e ajustes, Copiar todos os meus dados. Aqui, Atualizar dados, Colar meus dados.
+- Para atualizar: no app completo, na tela Hoje, Levar para o offline. Aqui, Atualizar dados.
 
 ## Para alterar
 

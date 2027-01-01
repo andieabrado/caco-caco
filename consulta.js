@@ -9,8 +9,9 @@
   let guardado = null; try { guardado = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
   const dados = guardado?.s || {}, quando = () => new Date(guardado.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const abrir = t => `<a class="btn p rede" target="_blank" rel="noopener" href="${APP}">${t}</a>`;
-  const colar = t => `<button type="button" data-cq="colar">${t}</button><div class="manual" hidden><label>Segure o dedo no campo e toque em Colar<textarea rows="3" class="cqt" autocomplete="off" spellcheck="false"></textarea></label></div><p class="cqe" role="status"></p>`;
-  const passos = '<p><b>1.</b> No app completo, abra Perfil e ajustes, no alto à direita, e toque em Copiar todos os meus dados.</p><p><b>2.</b> Volte aqui e toque em Colar meus dados.</p>';
+  const manual = `<div class="manual" hidden><label>Segure o dedo no campo e toque em Colar<textarea rows="3" class="cqt" autocomplete="off" spellcheck="false"></textarea></label></div><p class="cqe" role="status"></p>`;
+  const colar = t => `<button type="button" data-cq="colar">${t}</button>${manual}`;
+  const passos = '<p><b>1.</b> No app completo, na tela Hoje, toque em Levar para o offline.</p><p><b>2.</b> Volte aqui e toque em Colar meus dados.</p>';
 
   function limpa(txt) {
     let o; try { o = JSON.parse(txt); } catch { return null; }
@@ -23,7 +24,7 @@
   }
   function usar(txt, onde) {
     const er = onde.querySelector('.cqe'), s = limpa(txt);
-    if (!s) { er.textContent = 'Isso não parece ser a cópia dos seus dados. Copie de novo no app completo.'; return; }
+    if (!s) { er.textContent = 'Não achei seus dados copiados. No app completo, na tela Hoje, toque em Levar para o offline e volte aqui.'; return; }
     try { localStorage.setItem(CHAVE, JSON.stringify({ at: Date.now(), s })); } catch { er.textContent = 'O aparelho não deixou guardar os dados.'; return; }
     location.reload();
   }
@@ -37,7 +38,7 @@
   window.CONSULTA = {
     dados, pode,
     completo: () => { const t = document.getElementById('toast'); t.textContent = 'Para registrar, abra o app completo.'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2800); },
-    barra: () => `<section><div class="box cq"><div><b>${navigator.onLine ? 'Consulta' : 'Sem internet, consultando'}</b><br><small>Dados copiados em ${quando()}</small></div><div class="g2">${abrir('Abrir completo')}<button data-a="settings">Atualizar dados</button></div></div></section>`,
+    barra: () => `<section><div class="box cq"><div><b>${navigator.onLine ? 'Consulta' : 'Sem internet, consultando'}</b><br><small>Dados copiados em ${quando()}</small></div><div class="g2">${abrir('Abrir completo')}<button type="button" data-cq="colar">Atualizar dados</button></div>${manual}</div></section>`,
     inicio: () => `<section class="stack cq"><h1>Consulta offline</h1><p>Aqui você vê seus treinos, refeições e evolução, mesmo sem internet. Para registrar e conversar com o Caco Caco, use o app completo.</p>${abrir('Abrir app completo')}${passos}${colar('Colar meus dados')}<small>A cópia fica só neste aparelho.</small></section>`,
     ajustes: () => `<div class="stack cq"><p>Dados copiados em <b>${quando()}</b>. O que você registrar depois disso só aparece aqui quando copiar de novo.</p>${abrir('Abrir app completo')}${passos}${colar('Colar meus dados')}<p class="mut">Fotos e a conversa com o Caco Caco ficam só no app completo.</p><button type="button" class="t" data-cq="apagar">Apagar a cópia deste aparelho</button></div>`
   };
