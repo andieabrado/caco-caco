@@ -51,7 +51,8 @@
   // Com internet, abre direto o app completo. Só ao abrir o ícone ou depois de meia hora fora:
   // quem volta do app completo para atualizar os dados fica na consulta.
   const PAUSA = 30 * 6e4; let indo = 0, saiu = 0;
-  const foi = v => { try { return v ? sessionStorage.setItem('caco-foi', '1') : sessionStorage.getItem('caco-foi'); } catch { return ''; } };
+  // Recarregar (depois de colar) ou voltar não conta como abrir; recarregar por versão nova conta
+  const abriu = () => { let v = ''; try { v = sessionStorage.getItem('caco-nova'); sessionStorage.removeItem('caco-nova'); } catch {} return v || !['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type); };
   async function temRede() {
     if (!navigator.onLine) return false; const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
     try { return (await fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: c.signal })).ok; } catch { return false; } finally { clearTimeout(t); }
@@ -60,15 +61,19 @@
     if (!guardado || indo) return; indo = 1;
     if (!await temRede() || document.hidden) { indo = 0; return; }
     const o = document.createElement('div'); o.id = 'indo'; o.setAttribute('role', 'status');
-    o.innerHTML = '<svg viewBox="0 0 64 65" aria-hidden="true"><use href="#cara"/></svg><b>Abrindo o Caco Caco completo…</b><button type="button">Ficar na consulta</button>';
-    document.body.append(o); foi(1);
-    const t = setTimeout(() => { location.href = APP; setTimeout(fim, 1500); }, 1800), fim = () => { clearTimeout(t); o.remove(); indo = 0; };
+    o.innerHTML = '<svg viewBox="0 0 64 65" aria-hidden="true"><use href="#cara"/></svg><b>Abrindo o Caco Caco completo…</b><a class="btn p" target="_blank" rel="noopener" href="' + APP + '" hidden>Toque para abrir</a><button type="button">Ficar na consulta</button>';
+    document.body.append(o);
+    // Se o celular barrar a ida automática, sobra um botão que abre com um toque
+    const t = setTimeout(() => { location.href = APP; setTimeout(() => { o.querySelector('a').hidden = false; o.querySelector('b').textContent = 'Não abriu sozinho?'; }, 2500); }, 1500), fim = () => { clearTimeout(t); o.remove(); indo = 0; };
+    o.querySelector('a').onclick = () => setTimeout(fim, 500); addEventListener('pageshow', x => x.persisted && fim(), { once: true });
+    const volta = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', volta); fim(); } }; document.addEventListener('visibilitychange', volta);
     o.querySelector('button').onclick = fim;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > PAUSA) direto(); });
-  if (!foi()) direto();
+  if (abriu()) direto();
 
   // Guarda o app para abrir sem internet e troca pela versão nova ao reabrir
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() > 15000 || document.querySelector('dialog[open]')) return; try { sessionStorage.setItem('caco-nova', '1'); } catch {} location.reload(); }, { once: true });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {})); }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 }
