@@ -48,6 +48,26 @@
   const view = document.getElementById('view'); new MutationObserver(() => view.querySelectorAll('details').forEach(x => { if (vazia(x)) x.hidden = true; })).observe(view, { childList: true });
   const rede = () => document.body.classList.toggle('sem-rede', !navigator.onLine); rede(); addEventListener('online', rede); addEventListener('offline', rede);
 
+  // Com internet, abre direto o app completo. Só ao abrir o ícone ou depois de meia hora fora:
+  // quem volta do app completo para atualizar os dados fica na consulta.
+  const PAUSA = 30 * 6e4; let indo = 0, saiu = 0;
+  const foi = v => { try { return v ? sessionStorage.setItem('caco-foi', '1') : sessionStorage.getItem('caco-foi'); } catch { return ''; } };
+  async function temRede() {
+    if (!navigator.onLine) return false; const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+    try { return (await fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: c.signal })).ok; } catch { return false; } finally { clearTimeout(t); }
+  }
+  async function direto() {
+    if (!guardado || indo) return; indo = 1;
+    if (!await temRede() || document.hidden) { indo = 0; return; }
+    const o = document.createElement('div'); o.id = 'indo'; o.setAttribute('role', 'status');
+    o.innerHTML = '<svg viewBox="0 0 64 65" aria-hidden="true"><use href="#cara"/></svg><b>Abrindo o Caco Caco completo…</b><button type="button">Ficar na consulta</button>';
+    document.body.append(o); foi(1);
+    const t = setTimeout(() => { location.href = APP; setTimeout(fim, 1500); }, 1800), fim = () => { clearTimeout(t); o.remove(); indo = 0; };
+    o.querySelector('button').onclick = fim;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = Date.now(); else if (saiu && Date.now() - saiu > PAUSA) direto(); });
+  if (!foi()) direto();
+
   // Guarda o app para abrir sem internet e troca pela versão nova ao reabrir
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {})); }).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});

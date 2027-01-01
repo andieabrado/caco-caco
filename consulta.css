@@ -5,3 +5,5 @@ body.sem-rede .rede{opacity:.45;pointer-events:none}
 #view label.pick,#view .fala,#view label:has([data-time]),#view label:has([data-day]),#sheet label.pick{display:none!important}
 .cq a.btn.p{background:var(--o);color:#0c0a09}#view details[hidden]{display:none}
 .cq .cqe:empty{display:none}#view .cqe{margin:0}
+#indo{position:fixed;inset:0;z-index:999;background:#0c0a09;color:#fff6ee;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center}
+#indo svg{width:96px;fill:#e98a50}#indo svg .tl{fill:#0c0a09}#indo b{font-size:18px}
